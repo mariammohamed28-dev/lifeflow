@@ -1,0 +1,169 @@
+# ========================================
+# Miscellaneous
+# ========================================
+
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ========================================
+# Android Studio & IntelliJ
+# ========================================
+
+*.iml
+*.ipr
+*.iws
+
+.idea/
+
+# ========================================
+# VS Code
+# ========================================
+
+.vscode/
+
+# ========================================
+# Flutter / Dart / Pub
+# ========================================
+
+**/doc/api/
+**/ios/Flutter/.last_build_id
+
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+.pub-cache/
+.pub/
+
+/build/
+
+# ========================================
+# Symbolication
+# ========================================
+
+app.*.symbols
+
+# ========================================
+# Obfuscation
+# ========================================
+
+app.*.map.json
+
+# ========================================
+# Android
+# ========================================
+
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/build/
+/android/.gradle/
+/android/local.properties
+
+# ========================================
+# Firebase Functions
+# ========================================
+
+functions/node_modules/
+functions/lib/
+
+# ========================================
+# Firebase Emulator
+# ========================================
+
+emulator-data/
+.firebase/
+firestore.emulator.rules
+
+# ========================================
+# Firebase Logs
+# ========================================
+
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+
+lifeflow_logs.txt
+
+# ========================================
+# Environment Variables
+# ========================================
+
+.env
+.env.*
+!.env.example
+
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# ========================================
+# Signing Keys & Credentials
+# ========================================
+
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+key.properties
+
+*firebase-adminsdk*.json
+*serviceAccount*.json
+*service-account*.json
+
+# ========================================
+# Firebase Client Configuration
+# ========================================
+
+/android/app/google-services.json
+
+**/GoogleService-Info.plist
+
+/lib/firebase_options.dart
+
+/.firebaserc
+
+# ========================================
+# Local Development Tools
+# ========================================
+
+/.agents/
+/skills-lock.json
+
+# ========================================
+# Generated Application Files
+# ========================================
+
+*.apk
+*.aab
+*.ipa
+
+/android/.kotlin/
+/lib/notifications/
+*.p8
+*.pfx
+*.mobileprovision
+
+# Local archives and development credentials
+*.zip
+*.7z
+*.rar
+*.local
+**/.runtimeconfig.json
+**/service_account*.json
+**/application_default_credentials.json
+/android/app/build/

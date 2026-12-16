@@ -1,0 +1,375 @@
+rules_version = '2';
+
+service cloud.firestore {
+
+  match /databases/{database}/documents {
+
+   
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn()
+        && request.auth.uid == uid;
+    }
+
+ 
+
+    function accessPath() {
+      return /databases/$(database)/documents/account_access/$(request.auth.uid);
+    }
+
+    function verifiedInstitution() {
+      return signedIn()
+        && exists(accessPath())
+        && get(accessPath()).data.role in [
+          'hospital',
+          'bloodBank'
+        ]
+        && get(accessPath()).data.isVerified == true;
+    }
+
+    match /account_access/{uid} {
+
+      allow get: if isOwner(uid);
+
+      allow list, create, update, delete: if false;
+    }
+
+
+
+    match /users/{uid} {
+
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+
+        && request.resource.data.uid == uid
+
+        && request.resource.data.role == 'donor'
+
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'frist_name',
+          'phone',
+          'age',
+          'gender',
+          'role',
+          'createdAt'
+        ])
+
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(uid)
+
+        && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'frist_name',
+              'phone',
+              'age',
+              'gender'
+            ]);
+
+      allow list, delete: if false;
+    }
+
+  
+
+    match /users/{uid}/private/profile {
+
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+
+        && getAfter(
+          /databases/$(database)/documents/users/$(uid)
+        ).data.uid == uid
+
+        && request.resource.data.keys().hasOnly([
+          'birthDate',
+          'address',
+          'bloodType',
+          'photoPath'
+        ])
+
+        && request.resource.data.birthDate is string
+
+        && request.resource.data.address is string
+
+        && request.resource.data.bloodType in [
+          'A+',
+          'A-',
+          'B+',
+          'B-',
+          'AB+',
+          'AB-',
+          'O+',
+          'O-',
+          'Unknown'
+        ]
+
+        && request.resource.data.photoPath == null;
+
+      allow list, update, delete: if false;
+    }
+
+    
+
+    match /users/{uid}/notification_reads/{id} {
+
+      allow get: if isOwner(uid);
+
+      allow create, update: if isOwner(uid)
+
+        && exists(
+          /databases/$(database)/documents/notifications/$(id)
+        )
+
+        && request.resource.data.keys().hasOnly([
+          'readAt'
+        ])
+
+        && request.resource.data.readAt == request.time;
+
+      allow list, delete: if false;
+    }
+
+  
+
+    function validBloodRequest(data) {
+
+      return data.keys().hasAll([
+          'id',
+          'createdBy',
+          'hospitalName',
+          'bloodType',
+          'numberOfUnits',
+          'location',
+          'date',
+          'notes',
+          'status',
+          'timestamp',
+          'urgency',
+          'institutionType',
+          'contactPhone',
+          'neededBy',
+          'updatedAt'
+        ])
+
+        && data.keys().hasOnly([
+          'id',
+          'createdBy',
+          'hospitalName',
+          'bloodType',
+          'numberOfUnits',
+          'location',
+          'date',
+          'notes',
+          'status',
+          'timestamp',
+          'urgency',
+          'institutionType',
+          'contactPhone',
+          'neededBy',
+          'updatedAt'
+        ])
+
+        && data.urgency in [
+          'normal',
+          'urgent',
+          'critical'
+        ]
+
+        && data.institutionType in [
+          'hospital',
+          'bloodBank'
+        ]
+
+        && data.contactPhone is string
+
+        && data.contactPhone.size() > 0
+
+        && (
+          data.neededBy == null
+          || data.neededBy is timestamp
+        )
+
+        && data.updatedAt == request.time
+
+        && data.hospitalName is string
+
+        && data.hospitalName.size() > 0
+
+        && data.bloodType in [
+          'A+',
+          'A-',
+          'B+',
+          'B-',
+          'AB+',
+          'AB-',
+          'O+',
+          'O-'
+        ]
+
+        && data.numberOfUnits is int
+
+        && data.numberOfUnits > 0
+
+        && data.location is string
+
+        && data.date is string
+
+        && data.notes is string
+
+        && data.status in [
+          'Active',
+          'Completed',
+          'Cancelled'
+        ];
+    }
+
+
+
+    match /requests/{requestId} {
+
+      // Read Requests
+
+      allow read: if signedIn();
+
+      // Create Request
+
+      allow create: if verifiedInstitution()
+
+        && validBloodRequest(request.resource.data)
+
+        && request.resource.data.id == requestId
+
+        && request.resource.data.createdBy
+            == request.auth.uid
+
+        && request.resource.data.hospitalName
+            == get(accessPath()).data.organizationName
+
+        && request.resource.data.institutionType
+            == get(accessPath()).data.role
+
+        && request.resource.data.contactPhone
+            == get(accessPath()).data.contactPhone
+
+        && request.resource.data.location
+            == get(accessPath()).data.location
+
+        && (
+          request.resource.data.neededBy == null
+          || request.resource.data.neededBy > request.time
+        )
+
+        && request.resource.data.status == 'Active'
+
+        && request.resource.data.timestamp == request.time;
+
+      // Update Own Request
+
+      allow update: if verifiedInstitution()
+
+        && resource.data.createdBy == request.auth.uid
+
+        && validBloodRequest(request.resource.data)
+
+        && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'numberOfUnits',
+              'bloodType',
+              'updatedAt',
+              'urgency',
+              'neededBy',
+              'notes',
+              'status'
+            ]);
+
+      // Delete Request
+
+      allow delete: if false;
+    }
+
+ 
+
+    function bloodRequestPath(requestId) {
+      return /databases/$(database)/documents/requests/$(requestId);
+    }
+
+
+    function validNotification(notificationId) {
+
+      let data = request.resource.data;
+
+      let bloodRequest =
+          getAfter(bloodRequestPath(notificationId)).data;
+
+      return data.keys().hasOnly([
+          'type',
+          'title',
+          'body',
+          'requestId',
+          'bloodType',
+          'hospitalName',
+          'numberOfUnits',
+          'createdAt',
+          'expiresAt'
+        ])
+
+        && data.requestId == notificationId
+
+        && data.type == 'blood_request_created'
+
+        && data.title == 'New blood request'
+
+        && data.body == 'A new blood request is available.'
+
+        && bloodRequest.createdBy == request.auth.uid
+
+        && bloodRequest.status == 'Active'
+
+        && bloodRequest.timestamp == request.time
+
+        && data.bloodType == bloodRequest.bloodType
+
+        && data.hospitalName == bloodRequest.hospitalName
+
+        && data.numberOfUnits == bloodRequest.numberOfUnits
+
+        && data.createdAt == request.time
+
+        && data.expiresAt is timestamp
+
+        && data.expiresAt > request.time
+
+        && data.expiresAt
+            <= request.time + duration.value(91, 'd');
+    }
+
+  
+
+    match /notifications/{notificationId} {
+
+      allow read: if signedIn();
+
+      allow create: if verifiedInstitution()
+
+        && !exists(
+          bloodRequestPath(notificationId)
+        )
+
+        && validNotification(notificationId);
+
+      allow update, delete: if false;
+    }
+  }
+}
